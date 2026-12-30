@@ -7,7 +7,7 @@
 5. `npm install && npm test && npm run build && npm run dev`
 
 Feito: autenticação, rotas protegidas, perfis, 4 fundos, tabela de contas com RLS e auditoria, base visual, leitura/formatação de MT.
-Ainda não: gestão de contas e livro razão (Fase 2), alocação (Fase 3), PWA (Fase 8).
+Fase 2: contas, saldos iniciais, livro razão. Ainda não: alocação (Fase 3), PWA (Fase 8).
 
 ## Cloudflare (Worker moz-calc)
 
