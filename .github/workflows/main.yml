@@ -1,0 +1,25 @@
+name: Instalar Mizan
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  instalar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          git push origin HEAD:refs/heads/backup
+          mv *.zip /tmp/mizan.zip
+          git rm -rq . ':!.github'
+          unzip -o /tmp/mizan.zip
+          npm install
+          npm test
+          npm run build:cf
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Mizan Finance: Fase 1"
+          git push origin HEAD:main
