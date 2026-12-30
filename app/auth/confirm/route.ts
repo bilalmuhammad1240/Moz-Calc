@@ -1,0 +1,8 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { supabaseServer } from '../../../lib/supabase';
+
+export async function GET(req: NextRequest) {
+  const code = req.nextUrl.searchParams.get('code');
+  const ok = code && !(await (await supabaseServer()).auth.exchangeCodeForSession(code)).error;
+  return NextResponse.redirect(new URL(ok ? '/' : '/login?m=link', req.url));
+}
