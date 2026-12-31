@@ -8,7 +8,7 @@ export default async function Plans({ searchParams }: { searchParams: Promise<{ 
   const { m } = await searchParams;
   const db = await supabaseServer();
   const [{ data: budgets }, { data: goals }, { data: funds }] = await Promise.all([
-    db.from('budget_status').select('*'), db.from('goal_status').select('*'), db.from('fund_balances').select('id, name').order('name'),
+    db.from('budget_status').select('*'), db.from('goal_status').select('*').order('priority'), db.from('fund_balances').select('id, name').order('name'),
   ]);
   return (
     <main className="mx-auto max-w-lg p-4 pb-24">
@@ -20,7 +20,7 @@ export default async function Plans({ searchParams }: { searchParams: Promise<{ 
           <div key={b.id} className="mt-3 rounded bg-white p-4">
             <p className="font-semibold">{b.category ?? b.fund} ({b.period === 'month' ? 'mês' : 'ano'})</p>
             <p>{formatMT(BigInt(b.spent_minor))} de {formatMT(BigInt(b.limit_minor))} ({pct}%)</p>
-            {pct >= 70 && <p role="alert" className="text-danger">{pct >= 100 ? 'Limite atingido.' : pct >= 90 ? 'Acima de 90%.' : 'Acima de 70%.'}</p>}
+            {pct >= b.warn_pct && <p role="alert" className="text-danger">{pct >= 100 ? 'Limite atingido.' : pct >= 90 ? 'Acima de 90%.' : `Acima de ${b.warn_pct}%.`}</p>}
             <form action={removeBudget}><input type="hidden" name="id" value={b.id} /><button className="underline">Remover</button></form>
           </div>
         );
@@ -30,6 +30,7 @@ export default async function Plans({ searchParams }: { searchParams: Promise<{ 
         <label>Categoria (vazio = todas)<input className="field" name="category" /></label>
         <label>Período<select className="field" name="period"><option value="month">Mensal</option><option value="year">Anual</option></select></label>
         <label>Limite (MT)<input className="field" name="limit" inputMode="decimal" required /></label>
+        <label>Avisar a partir de (%)<input className="field" name="warn" type="number" min="1" max="100" defaultValue="70" /></label>
         <button className="btn border border-navy">Criar orçamento</button>
       </form>
       <h2 className="mt-8 text-xl font-semibold">Metas de poupança</h2>
@@ -41,6 +42,7 @@ export default async function Plans({ searchParams }: { searchParams: Promise<{ 
             <p className="font-semibold">{g.name}: {Number((saved * 100n) / target)}%</p>
             <p>{formatMT(saved)} de {formatMT(target)}{g.target_date && ` até ${g.target_date.split('-').reverse().join('/')}`}</p>
             <p className="text-sm">{left === 0n ? 'Meta atingida.' : pace > 0n ? `Projecção: cerca de ${(left + pace - 1n) / pace} meses.` : 'Ainda sem histórico para projectar a data.'}</p>
+            <p className="text-sm">Prioridade: {['alta', 'média', 'baixa'][g.priority - 1]}. Contribuição mensal planeada: {formatMT(BigInt(g.monthly_minor))}</p>
             <form action={moveGoal} className="mt-2 flex gap-2">
               <input type="hidden" name="id" value={g.id} /><input type="hidden" name="key" value={randomUUID()} />
               <input aria-label="Valor" className="field" name="amount" inputMode="decimal" placeholder="Valor" required />
@@ -54,6 +56,8 @@ export default async function Plans({ searchParams }: { searchParams: Promise<{ 
         <label>Nome da meta<input className="field" name="name" maxLength={60} required /></label>
         <label>Valor alvo (MT)<input className="field" name="target" inputMode="decimal" required /></label>
         <label>Data alvo (opcional)<input className="field" type="date" name="date" /></label>
+        <label>Prioridade<select className="field" name="priority" defaultValue="2"><option value="1">Alta</option><option value="2">Média</option><option value="3">Baixa</option></select></label>
+        <label>Contribuição mensal (MT)<input className="field" name="monthly" inputMode="decimal" /></label>
         <button className="btn border border-navy">Criar meta</button>
       </form>
       <Nav />

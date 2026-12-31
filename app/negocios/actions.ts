@@ -43,3 +43,18 @@ export async function moveMoney(f: FormData) {
   });
   finish(error, back);
 }
+
+export async function assetAction(f: FormData) {
+  const back = `/negocios/${f.get('business')}`;
+  const db = await supabaseServer();
+  const kind = f.get('kind');
+  const { error } = kind === 'reserve'
+    ? await db.from('businesses').update({ reserve_minor: money(f.get('amount'), back) }).eq('id', String(f.get('business')))
+    : kind === 'depreciate'
+      ? await db.rpc('depreciate', { p_asset: f.get('asset'), p_key: f.get('key') })
+      : await db.rpc('asset_op', {
+          p_business: f.get('business'), p_account: f.get('account'), p_name: f.get('name'), p_cost: money(f.get('amount'), back),
+          p_residual: money(f.get('residual'), back), p_months: f.get('months'), p_date: f.get('date'), p_key: f.get('key'),
+        });
+  finish(error, back);
+}

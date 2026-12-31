@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { formatMT } from '../../../lib/money';
 import { supabaseServer } from '../../../lib/supabase';
 import { Nav } from '../../nav';
-import { addProduct, moveMoney, operate } from '../actions';
+import { addProduct, assetAction, moveMoney, operate } from '../actions';
 
 export default async function Business({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ m?: string }> }) {
   const { id } = await params;
@@ -15,9 +15,10 @@ export default async function Business({ params, searchParams }: { params: Promi
     db.from('account_balances').select('id, name').eq('is_active', true),
   ]);
   if (!b) notFound();
+  const { data: assets } = await db.from('business_assets').select('id, name').eq('business_id', id);
   const n = (v: string) => BigInt(v);
   const rows: [string, bigint][] = [
-    ['Caixa do negócio', n(b.cash_minor)], ['Stock ao custo', n(b.stock_minor)], ['Capital contribuído', n(b.capital_minor)],
+    ['Caixa do negócio', n(b.cash_minor)], ['Stock ao custo', n(b.stock_minor)], ['Equipamento líquido', n(b.asset_minor)], ['Reserva para obrigações', n(b.reserve_minor)], ['Capital contribuído', n(b.capital_minor)],
     ['Capital em falta', n(b.target_minor) > n(b.capital_minor) ? n(b.target_minor) - n(b.capital_minor) : 0n],
     ['Vendas', n(b.revenue_minor)], ['Custo das vendas', n(b.cogs_minor)], ['Lucro bruto', n(b.revenue_minor) - n(b.cogs_minor)], ['Despesas', n(b.opex_minor)],
     ['Lucro líquido', n(b.revenue_minor) - n(b.cogs_minor) - n(b.opex_minor)], ['Lucro já distribuído', n(b.distributed_minor)],
@@ -72,6 +73,29 @@ export default async function Business({ params, searchParams }: { params: Promi
       {money('biz_transfer', 'Transferir entre contas')}
       {money('capital_return', 'Devolver capital ao fundo Negócio')}
       <a className="btn mt-4 block border border-emerald py-3 text-center" href={`/negocios/${id}/lucro`}>Distribuir lucro</a>
+      <form action={assetAction} className="mt-4 flex gap-2">
+        <input type="hidden" name="kind" value="reserve" /><input type="hidden" name="business" value={id} />
+        <input aria-label="Reserva para obrigações" className="field" name="amount" inputMode="decimal" placeholder="Reserva para obrigações (MT)" required />
+        <button className="btn border border-navy">Gravar</button>
+      </form>
+      <form action={assetAction} className="mt-4 grid gap-3 rounded bg-white p-4">
+        <h2 className="font-semibold">Comprar equipamento</h2>
+        <input type="hidden" name="business" value={id} /><input type="hidden" name="key" value={randomUUID()} />
+        <label>Nome<input className="field" name="name" required /></label>
+        <label>Custo (MT)<input className="field" name="amount" inputMode="decimal" required /></label>
+        <label>Valor no fim da vida útil (MT)<input className="field" name="residual" inputMode="decimal" defaultValue="0" /></label>
+        <label>Vida útil (meses)<input className="field" name="months" type="number" min="1" max="600" required /></label>
+        <label>Data da compra<input className="field" name="date" type="date" required /></label>
+        {list('account', 'Conta')}
+        <button className="btn border border-navy">Comprar</button>
+      </form>
+      {assets?.map((a: { id: string; name: string }) => (
+        <form key={a.id} action={assetAction} className="mt-2 flex justify-between gap-2 rounded bg-white p-4">
+          <input type="hidden" name="kind" value="depreciate" /><input type="hidden" name="business" value={id} />
+          <input type="hidden" name="asset" value={a.id} /><input type="hidden" name="key" value={randomUUID()} />
+          <span>{a.name}</span><button className="underline">Lançar depreciação</button>
+        </form>
+      ))}
       <Nav />
     </main>
   );
