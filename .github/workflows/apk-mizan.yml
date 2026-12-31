@@ -1,0 +1,79 @@
+name: APK Mizan
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Criar projecto Android
+        run: |
+          mkdir -p android/app/src/main/java/mz/mizan android/app/src/main/res/drawable
+          cp public/icon-512.png android/app/src/main/res/drawable/icon.png
+          cd android
+          cat > settings.gradle <<'X'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          X
+          cat > app/build.gradle <<'X'
+          plugins { id 'com.android.application' version '8.7.3' }
+          android {
+            namespace 'mz.mizan'
+            compileSdk 35
+            defaultConfig { applicationId 'mz.mizan'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+          }
+          X
+          cat > app/src/main/AndroidManifest.xml <<'X'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <application android:label="Mizan" android:icon="@drawable/icon" android:allowBackup="false"
+                         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true"
+                        android:configChanges="orientation|screenSize|keyboardHidden">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          X
+          cat > app/src/main/java/mz/mizan/MainActivity.java <<'X'
+          package mz.mizan;
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.os.Bundle;
+          import android.webkit.*;
+
+          public class MainActivity extends Activity {
+            private static final String HOST = "moz-calc.bilarjoao78.workers.dev";
+            private WebView web;
+
+            @Override protected void onCreate(Bundle state) {
+              super.onCreate(state);
+              web = new WebView(this);
+              web.getSettings().setJavaScriptEnabled(true);
+              web.getSettings().setDomStorageEnabled(true);
+              web.setWebViewClient(new WebViewClient() {
+                @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                  if (HOST.equals(r.getUrl().getHost())) return false;
+                  startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl()));
+                  return true;
+                }
+              });
+              setContentView(web);
+              web.loadUrl("https://" + HOST + "/");
+            }
+
+            @Override public void onBackPressed() {
+              if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+            }
+          }
+          X
+      - run: gradle -p android assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with: { name: mizan-apk, path: android/app/build/outputs/apk/debug/app-debug.apk }
