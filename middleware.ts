@@ -20,4 +20,4 @@ export async function middleware(req: NextRequest) {
   }
   return res;
 }
-export const config = { matcher: ['/((?!_next/|favicon.ico).*)'] };
+export const config = { matcher: ['/((?!_next/|favicon.ico|sw.js|manifest.webmanifest|icon-|offline).*)'] };

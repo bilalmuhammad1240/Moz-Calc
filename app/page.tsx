@@ -35,7 +35,7 @@ export default async function Home() {
           {funds?.map((f) => <li key={f.id} className="flex justify-between gap-3 p-4"><span>{f.name}</span><strong>{formatMT(BigInt(f.balance_minor))}</strong></li>)}
         </ul>
       )}
-      <p className="mt-6 flex flex-wrap gap-6 underline"><a href="/relatorios">Relatórios</a><a href="/negocios">Negócios</a><a href="/planos">Orçamentos e metas</a><a href="/caridade">Caridade</a></p>
+      <p className="mt-6 flex flex-wrap gap-6 underline"><a href="/offline">Registar sem internet</a><a href="/relatorios">Relatórios</a><a href="/negocios">Negócios</a><a href="/planos">Orçamentos e metas</a><a href="/caridade">Caridade</a></p>
       <Nav />
     </main>
   );
