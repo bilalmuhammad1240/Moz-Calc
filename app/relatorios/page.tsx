@@ -18,12 +18,15 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
     return average > 0n && v * 2n > average * 3n ? [{ name, v, average }] : [];
   });
   const c = totals(current);
+  const sumFund = (fund: string, kind: string) => period
+    .filter((l) => l.fund === fund && l.kind === kind && (kind !== 'cash' || l.type === 'income' || l.type === 'distribution'))
+    .reduce((sum, l) => sum + BigInt(l.amount_minor), 0n);
   const months = [5, 4, 3, 2, 1, 0].map((back) => {
     const start = monthStart(now, back);
     return { start, ...totals(history.filter((l) => l.occurred_on.startsWith(start.slice(0, 7)))) };
   });
   const top = months.reduce((max, x) => [x.income, x.expense, max].reduce((a, b) => (b > a ? b : a)), 1n);
-  const width = (v: bigint) => ({ width: `${Number(((v > 0n ? v : 0n) * 100n) / top)}%` });
+  const height = (v: bigint) => ({ height: `${Number(((v > 0n ? v : 0n) * 100n) / top)}%` });
   return (
     <main className="mx-auto max-w-lg p-4 pb-24">
       <h1 className="text-xl font-semibold">Relatórios</h1>
@@ -32,18 +35,26 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         <label>Até<input className="field" type="date" name="ate" defaultValue={to} /></label>
         <button className="btn col-span-2 border border-navy">Ver período</button>
       </form>
-      <p className="mt-3 rounded bg-white p-4">Rendimento pessoal: {formatMT(t.income)}<br />Despesas externas: {formatMT(t.expense)}<br />
-        Vendas dos negócios: {formatMT(t.revenue)}<br />Lucro líquido dos negócios: {formatMT(t.profit)}</p>
+      <div className="mt-3 mb-3 grid grid-cols-2 gap-2">
+        {([['Receitas', t.income, '#0a8a4c'], ['Despesas', t.expense, '#d92d20'],
+          ['Poupança alocada', sumFund('Poupança', 'cash'), '#f5a800'], ['Doado', sumFund('Caridade', 'expense'), '#7b4fc4'],
+          ['Vendas dos negócios', t.revenue, '#1257c9'], ['Lucro líquido', t.profit, '#07152b']] as const).map(([label, value, color]) => (
+          <div key={label} className="bg-white p-3 text-sm" style={{ borderTop: `4px solid ${color}` }}>{label}<br /><strong className="text-lg">{formatMT(value)}</strong></div>
+        ))}
+      </div>
       <a className="underline" href={`/relatorios/csv?de=${from}&ate=${to}`}>Exportar CSV</a>{' · '}<a className="underline" href={`/relatorios/xlsx?de=${from}&ate=${to}`}>Exportar Excel</a>
       <h2 className="mt-6 font-semibold">Últimos 6 meses</h2>
-      <ul className="mt-2 rounded bg-white p-4">
-        {months.map((x) => (
-          <li key={x.start} className="mb-3 text-sm">{x.start.slice(5, 7)}/{x.start.slice(0, 4)}: recebeu {formatMT(x.income)}, gastou {formatMT(x.expense)}
-            <div className="h-2 rounded bg-emerald" style={width(x.income)} />
-            <div className="mt-1 h-2 rounded bg-danger" style={width(x.expense)} />
-          </li>
-        ))}
-      </ul>
+      <div className="mt-2 bg-white p-4 text-xs">
+        <div className="flex h-40 items-end justify-around border-b border-line">
+          {months.map((x) => (
+            <div key={x.start} className="flex h-full items-end gap-1" role="img" aria-label={`${x.start.slice(0, 7)}: entrada ${formatMT(x.income)}, saída ${formatMT(x.expense)}`}>
+              <div className="w-3 rounded-t bg-emerald" style={height(x.income)} /><div className="w-3 rounded-t bg-danger" style={height(x.expense)} />
+            </div>
+          ))}
+        </div>
+        <div className="mt-1 flex justify-around">{months.map((x) => <span key={x.start}>{x.start.slice(5, 7)}/{x.start.slice(2, 4)}</span>)}</div>
+        <p className="mt-2 text-center"><span className="text-emerald">■</span> Entrada <span className="text-danger">■</span> Saída. Máximo: {formatMT(top > 1n ? top : 0n)}</p>
+      </div>
       <h2 className="mt-6 font-semibold">Despesas por categoria</h2>
       <ul className="mt-2 rounded bg-white p-4">
         {byCategory(period).map(([name, v]) => (

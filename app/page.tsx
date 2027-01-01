@@ -47,7 +47,7 @@ export default async function Home() {
         <ul className="mt-2 divide-y divide-line bg-white">
           {accounts?.map((a) => <li key={a.id} className="flex justify-between gap-3 p-4"><span>{a.name}</span><strong>{formatMT(BigInt(a.balance_minor))}</strong></li>)}
         </ul>
-        <Link href="/receber" className="btn mt-4 block bg-emerald py-3 text-center text-white">+ Nova transacção</Link>
+        <Link href="/receber" className="btn mt-4 flex items-center justify-center bg-emerald text-white">+ Nova transacção</Link>
       </div>
       <Nav />
     </main>

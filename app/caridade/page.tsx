@@ -23,8 +23,11 @@ export default async function Charity({ searchParams }: { searchParams: Promise<
     <main className="mx-auto max-w-lg p-4 pb-24">
       <h1 className="text-xl font-semibold">Caridade</h1>
       {m && <p role="alert" className="text-danger">Não foi possível gravar. Verifique o valor e o saldo da Caridade nessa conta.</p>}
-      <p className="mt-3">Disponível: <strong>{formatMT(BigInt(fund?.balance_minor ?? '0'))}</strong><br />
-        Doado este mês: {formatMT(total(today.slice(0, 7)))}<br />Doado este ano: {formatMT(total(today.slice(0, 4)))}</p>
+      <p className="rounded-2xl bg-navy p-4 text-white">Disponível<br /><strong className="text-3xl">{formatMT(BigInt(fund?.balance_minor ?? '0'))}</strong></p>
+      <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+        <p className="bg-white p-3">Doado este mês<br /><strong>{formatMT(total(today.slice(0, 7)))}</strong></p>
+        <p className="bg-white p-3">Doado este ano<br /><strong>{formatMT(total(today.slice(0, 4)))}</strong></p>
+      </div>
       <form action={donate} className="mt-3 grid gap-3">
         <input type="hidden" name="key" value={randomUUID()} />
         <label>Valor (MT)<input className="field" name="amount" inputMode="decimal" required /></label>

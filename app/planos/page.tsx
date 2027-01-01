@@ -20,6 +20,7 @@ export default async function Plans({ searchParams }: { searchParams: Promise<{ 
           <div key={b.id} className="mt-3 rounded bg-white p-4">
             <p className="font-semibold">{b.category ?? b.fund} ({b.period === 'month' ? 'mês' : 'ano'})</p>
             <p>{formatMT(BigInt(b.spent_minor))} de {formatMT(BigInt(b.limit_minor))} ({pct}%)</p>
+            <div className="my-2 h-2 rounded bg-line"><div className={`h-2 rounded ${pct >= b.warn_pct ? 'bg-danger' : 'bg-emerald'}`} style={{ width: `${Math.max(0, Math.min(pct, 100))}%` }} /></div>
             {pct >= b.warn_pct && <p role="alert" className="text-danger">{pct >= 100 ? 'Limite atingido.' : pct >= 90 ? 'Acima de 90%.' : `Acima de ${b.warn_pct}%.`}</p>}
             <form action={removeBudget}><input type="hidden" name="id" value={b.id} /><button className="underline">Remover</button></form>
           </div>
@@ -33,13 +34,15 @@ export default async function Plans({ searchParams }: { searchParams: Promise<{ 
         <label>Avisar a partir de (%)<input className="field" name="warn" type="number" min="1" max="100" defaultValue="70" /></label>
         <button className="btn border border-navy">Criar orçamento</button>
       </form>
-      <h2 className="mt-8 text-xl font-semibold">Metas de poupança</h2>
+      <h2 id="metas" className="mt-8 text-xl font-semibold">Metas de poupança</h2>
+      <p className="mt-2 rounded-2xl bg-navy p-4 text-white">Total reservado<br /><strong className="text-2xl">{formatMT((goals ?? []).reduce<bigint>((sum, g) => sum + BigInt(g.saved_minor), 0n))}</strong></p>
       {goals?.map((g) => {
         const saved = BigInt(g.saved_minor), target = BigInt(g.target_minor), pace = BigInt(g.pace_minor);
         const left = target > saved ? target - saved : 0n;
         return (
           <div key={g.id} className="mt-3 rounded bg-white p-4">
             <p className="font-semibold">{g.name}: {Number((saved * 100n) / target)}%</p>
+            <div className="my-2 h-2 rounded bg-line"><div className="h-2 rounded bg-emerald" style={{ width: `${Math.min(Number((saved * 100n) / target), 100)}%` }} /></div>
             <p>{formatMT(saved)} de {formatMT(target)}{g.target_date && ` até ${g.target_date.split('-').reverse().join('/')}`}</p>
             <p className="text-sm">{left === 0n ? 'Meta atingida.' : pace > 0n ? `Projecção: cerca de ${(left + pace - 1n) / pace} meses.` : 'Ainda sem histórico para projectar a data.'}</p>
             <p className="text-sm">Prioridade: {['alta', 'média', 'baixa'][g.priority - 1]}. Contribuição mensal planeada: {formatMT(BigInt(g.monthly_minor))}</p>

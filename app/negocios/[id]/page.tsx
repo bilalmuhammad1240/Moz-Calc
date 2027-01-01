@@ -72,7 +72,7 @@ export default async function Business({ params, searchParams }: { params: Promi
       {money('biz_expense', 'Despesa do negócio')}
       {money('biz_transfer', 'Transferir entre contas')}
       {money('capital_return', 'Devolver capital ao fundo Negócio')}
-      <a className="btn mt-4 block border border-emerald py-3 text-center" href={`/negocios/${id}/lucro`}>Distribuir lucro</a>
+      <a className="btn mt-4 flex items-center justify-center border border-emerald" href={`/negocios/${id}/lucro`}>Distribuir lucro</a>
       <form action={assetAction} className="mt-4 flex gap-2">
         <input type="hidden" name="kind" value="reserve" /><input type="hidden" name="business" value={id} />
         <input aria-label="Reserva para obrigações" className="field" name="amount" inputMode="decimal" placeholder="Reserva para obrigações (MT)" required />
