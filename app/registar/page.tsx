@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import Link from 'next/link';
 import { supabaseServer } from '../../lib/supabase';
+import { Tabs, txTabs } from '../tabs';
 import { Nav } from '../nav';
 import { record } from './actions';
 
@@ -31,6 +32,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
   return (
     <main className="mx-auto max-w-lg p-4 pb-24">
       <h1 className="text-xl font-semibold">Registar: {types[t]}</h1>
+      <Tabs active={t === 'expense' ? 'out' : 'move'} items={txTabs} />
       <div className="mt-3 flex flex-wrap gap-3">
         {Object.entries(types).map(([k, v]) => <Link key={k} className="underline" href={`/registar?t=${k}`}>{v}</Link>)}
       </div>

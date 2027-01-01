@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { formatMT, parseMT } from '../../lib/money';
 import { supabaseServer } from '../../lib/supabase';
+import { Tabs, txTabs } from '../tabs';
 import { Nav } from '../nav';
 import { recordIncome } from './actions';
 
@@ -32,7 +33,8 @@ export default async function Receive({ searchParams }: { searchParams: Promise<
   const message = q.m ? messages[q.m] : q.v && !amount ? messages.valor : null;
   return (
     <main className="mx-auto max-w-lg p-4 pb-24">
-      <h1 className="text-xl font-semibold">Receber dinheiro</h1>
+      <h1 className="text-xl font-semibold">Nova transacção</h1>
+      <Tabs active="in" items={txTabs} />
       <a className="underline" href="/perfis">Alterar percentagens</a>
       {message && <p role="alert" className="mt-3 rounded bg-white p-3 text-danger">{message}</p>}
       <form className="mt-3 grid gap-3">
